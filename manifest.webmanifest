@@ -1,13 +1,13 @@
 {
-  "name": "Flèches géantes",
-  "short_name": "Flèches",
+  "name": "Mille Formes",
+  "short_name": "Mille Formes",
   "description": "Puzzle de flèches emmêlées, jouable sans internet.",
   "lang": "fr",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
   "orientation": "any",
-  "background_color": "#e9eef4",
+  "background_color": "#bfe6ff",
   "theme_color": "#1d2b45",
   "icons": [
     {
