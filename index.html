@@ -1164,7 +1164,32 @@ function vueDepart(){
 }
 function fmt(ms){const s=Math.floor(ms/1000);return Math.floor(s/60)+':'+String(s%60).padStart(2,'0')}
 
-function nouvellePartie(){
+// Partie en cours gardée dans l'appareil : flèches sorties, flèches rouges, vies et chrono.
+// Elle survit à la fermeture de l'appli et aux mises à jour du jeu.
+function sauverPartie(){
+  if(!fl)return;
+  try{
+    if(fini){localStorage.removeItem('fleches-partie');return}
+    const sorties=[],fautives=[];
+    fl.forEach((f,i)=>{if(f.etat==='sort'||f.etat==='parti')sorties.push(i);else if(f.fautive)fautives.push(i)});
+    localStorage.setItem('fleches-partie',JSON.stringify({n:numNiveau,nom:NIVEAUX[numNiveau].nom,nb:fl.length,
+      sorties,fautives,vies,temps:debut===null?null:performance.now()-debut}));
+  }catch(e){}
+}
+function reprendrePartie(){
+  let p;try{p=JSON.parse(localStorage.getItem('fleches-partie'))}catch(e){}
+  if(!p||p.n!==numNiveau||p.nom!==NIVEAUX[numNiveau].nom||p.nb!==fl.length||!(p.vies>0))return;
+  for(const i of p.sorties){const f=fl[i];if(!f)continue;f.etat='parti';f.cases.forEach(([c,r])=>proprio[r][c]=-1)}
+  for(const i of p.fautives){if(fl[i])fl[i].fautive=true}
+  vies=p.vies;
+  if(p.temps!==null){debut=performance.now()-p.temps;document.getElementById('chrono').textContent=fmt(p.temps)}
+  majBandeau();
+}
+addEventListener('pagehide',sauverPartie);
+document.addEventListener('visibilitychange',()=>{if(document.hidden)sauverPartie()});
+try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(e){}
+
+function nouvellePartie(reprise){
   const N=NIVEAUX[numNiveau];
   niv={W:N.W,H:N.H,fleches:decoder(N)};
   masque=Array.from({length:N.H},()=>Array(N.W).fill(false));
@@ -1185,6 +1210,7 @@ function nouvellePartie(){
   document.getElementById('chrono').textContent='0:00';
   document.getElementById('voile').hidden=true;
   majBandeau();
+  if(reprise)reprendrePartie();else sauverPartie();
 }
 
 function majBandeau(){
@@ -1314,10 +1340,13 @@ function toucher(sx,sy){
   const t=trajet(f,proprio,niv.W,niv.H);
   if(t.libre){
     sortir(f);
+  }else if(f.fautive){
+    // flèche déjà rouge : elle bute de nouveau pour montrer ce qui la bloque, sans coûter de vie
+    f.etat='bute';f.anim={t:0,cible:t.pas+0.3};fl[t.bloqueur].rouge=0.6;
   }else{
     f.fautive=true;
     f.etat='bute';f.anim={t:0,cible:t.pas+0.3};f.rouge=0.6;fl[t.bloqueur].rouge=0.6;
-    vies--;majBandeau();
+    vies--;majBandeau();sauverPartie();
     if(navigator.vibrate)try{navigator.vibrate(60)}catch(e){}
     if(vies<=0)setTimeout(()=>finir(false),650);
   }
@@ -1326,12 +1355,15 @@ function toucher(sx,sy){
 function sortir(f){
   f.etat='sort';
   f.cases.forEach(([c,r])=>proprio[r][c]=-1);
-  majBandeau();
+  majBandeau();sauverPartie();
   if(!fl.some(g=>g.etat==='la'||g.etat==='bute'))setTimeout(()=>finir(true),700);
 }
 
 function finir(g){
   fini=true;gagne=g;finT=performance.now();
+  sauverPartie();
+  // niveau gagné : l'appareil retient déjà le suivant, même si l'appli est fermée avant d'appuyer
+  if(g&&numNiveau<NIVEAUX.length-1)try{localStorage.setItem('fleches-niveau',numNiveau+1)}catch(e){}
   const temps=debut!==null?' Temps : '+fmt(finT-debut)+'.':'';
   document.getElementById('msgTitre').textContent=gagne?texteFin(NIVEAUX[numNiveau]):'Plus de vies';
   document.getElementById('msgTexte').textContent=gagne
@@ -1409,7 +1441,7 @@ window.addEventListener('resize',dimension);
 document.getElementById('credits').addEventListener('click',()=>document.getElementById('dlgCredits').showModal());
 document.getElementById('fermerCredits').addEventListener('click',()=>document.getElementById('dlgCredits').close());
 document.getElementById('dlgCredits').addEventListener('click',e=>{const r=e.currentTarget.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)e.currentTarget.close();});
-nouvellePartie();dimension();requestAnimationFrame(boucle);
+nouvellePartie(true);dimension();requestAnimationFrame(boucle);
 </script>
 
 <script>
