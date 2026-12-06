@@ -187,6 +187,13 @@ dialog::backdrop{background:rgba(20,14,40,.45)}
         </div>
       </div>
       <div class="reglage">
+        <div class="lib">Bruitages</div>
+        <div class="choix" id="choixSons">
+          <button type="button" data-v="oui">Activés</button>
+          <button type="button" data-v="non">Coupés</button>
+        </div>
+      </div>
+      <div class="reglage">
         <div class="lib">Vibrations</div>
         <div class="choix" id="choixVibre">
           <button type="button" data-v="oui">Activées</button>
@@ -1270,7 +1277,51 @@ let maxNiv=parseInt(lireM('fleches-max',''));
 if(!(maxNiv>=0))maxNiv=numNiveau;
 maxNiv=Math.min(maxNiv,NIVEAUX.length-1);
 let chances=parseInt(lireM('fleches-chances','10'));if(!(chances>=0))chances=10;
-let reglages={theme:lireM('fleches-theme','auto'),vibre:lireM('fleches-vibre','oui')};
+let reglages={theme:lireM('fleches-theme','auto'),vibre:lireM('fleches-vibre','oui'),sons:lireM('fleches-sons','oui')};
+
+// ===== BRUITAGES : fabriqués par le synthétiseur du navigateur (aucun fichier, marche sans internet) =====
+let audio=null,dernierFwip=0;
+function ouvrirAudio(){
+  if(!audio){try{audio=new (window.AudioContext||window.webkitAudioContext)()}catch(e){audio=null}}
+  if(audio&&audio.state==='suspended')audio.resume().catch(()=>{});
+}
+addEventListener('pointerdown',ouvrirAudio,{capture:true});
+// une note : forme d'onde, fréquence de départ et d'arrivée, durée, volume, décalage
+function note(type,f0,f1,duree,vol,quand=0,vibrato=0){
+  if(reglages.sons!=='oui'||!audio||audio.state!=='running')return;
+  const t=audio.currentTime+quand,o=audio.createOscillator(),g=audio.createGain();
+  o.type=type;o.frequency.setValueAtTime(f0,t);o.frequency.exponentialRampToValueAtTime(Math.max(20,f1),t+duree);
+  if(vibrato){const l=audio.createOscillator(),lg=audio.createGain();l.frequency.value=vibrato;lg.gain.value=f0*0.08;l.connect(lg);lg.connect(o.frequency);l.start(t);l.stop(t+duree)}
+  g.gain.setValueAtTime(0.0001,t);g.gain.exponentialRampToValueAtTime(vol,t+0.012);g.gain.exponentialRampToValueAtTime(0.0001,t+duree);
+  o.connect(g);g.connect(audio.destination);o.start(t);o.stop(t+duree+0.02);
+}
+function bruit(duree,vol,quand=0,frequence=1800){
+  if(reglages.sons!=='oui'||!audio||audio.state!=='running')return;
+  const t=audio.currentTime+quand,n=Math.floor(audio.sampleRate*duree),b=audio.createBuffer(1,n,audio.sampleRate),d=b.getChannelData(0);
+  for(let i=0;i<n;i++)d[i]=(Math.random()*2-1)*Math.pow(1-i/n,2.5);
+  const s=audio.createBufferSource(),f=audio.createBiquadFilter(),g=audio.createGain();
+  s.buffer=b;f.type='bandpass';f.frequency.value=frequence;f.Q.value=0.7;g.gain.value=vol;
+  s.connect(f);f.connect(g);g.connect(audio.destination);s.start(t);
+}
+const SON={
+  // flèche qui sort : « fwip » qui monte, un peu différent à chaque fois
+  sortie(){const m=performance.now();if(m-dernierFwip<45)return;dernierFwip=m;const h=0.9+Math.random()*0.25;
+    note('triangle',420*h,1500*h,0.13,0.16);bruit(0.07,0.05,0,3200)},
+  // flèche qui bute : « boïng » qui tremble
+  bute(){note('sine',230,110,0.38,0.32,0,14);note('square',115,70,0.12,0.05)},
+  // flèche déjà rouge touchée de nouveau : petit « tok » sans gravité
+  rebute(){note('sine',200,150,0.12,0.18)},
+  // victoire : petite fanfare montante
+  victoire(){[523,659,784,1047].forEach((f,i)=>{note('triangle',f,f,0.22,0.2,i*0.11);note('square',f/2,f/2,0.16,0.03,i*0.11)});note('triangle',1047,1047,0.5,0.18,0.48,6)},
+  // pétard du feu d'artifice
+  petard(){bruit(0.32,0.22,0,900+Math.random()*900);note('sine',140,50,0.25,0.12)},
+  // plus de vies : « wah wah wah »
+  defaite(){[392,370,349].forEach((f,i)=>note('sawtooth',f,f*0.97,0.3,0.06,i*0.3,5));note('sawtooth',330,250,0.7,0.06,0.9,5)},
+  // deuxième chance : étincelles qui montent
+  chance(){[784,988,1175,1568].forEach((f,i)=>note('sine',f,f*1.02,0.18,0.15,i*0.07))},
+  // bouton
+  clic(){note('sine',660,880,0.06,0.08)},
+};
 function appliquerTheme(){
   const r=document.documentElement;
   if(reglages.theme==='clair')r.dataset.theme='light';else if(reglages.theme==='sombre')r.dataset.theme='dark';else delete r.dataset.theme;
@@ -1311,8 +1362,9 @@ function reprendrePartie(){
   if(p.temps!==null){debut=performance.now()-p.temps;document.getElementById('chrono').textContent=fmt(p.temps)}
   majBandeau();
   // partie laissée sur « Plus de vies » : on retrouve le même écran, avec la deuxième chance
-  if(vies<=0)finir(false);
+  if(vies<=0){reprisePerdue=true;finir(false);reprisePerdue=false}
 }
+let reprisePerdue=false; // retour sur « Plus de vies » à la réouverture : pas de « wah wah »
 addEventListener('pagehide',sauverPartie);
 document.addEventListener('visibilitychange',()=>{if(document.hidden)sauverPartie()});
 try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(e){}
@@ -1499,7 +1551,9 @@ function toucher(sx,sy){
   }else if(f.fautive){
     // flèche déjà rouge : elle bute de nouveau pour montrer ce qui la bloque, sans coûter de vie
     f.etat='bute';f.anim={t:0,cible:t.pas+0.3};fl[t.bloqueur].rouge=0.6;
+    SON.rebute();
   }else{
+    SON.bute();
     f.fautive=true;
     f.etat='bute';f.anim={t:0,cible:t.pas+0.3};f.rouge=0.6;fl[t.bloqueur].rouge=0.6;
     vies--;majBandeau();sauverPartie();
@@ -1509,7 +1563,7 @@ function toucher(sx,sy){
 }
 
 function sortir(f){
-  f.etat='sort';
+  f.etat='sort';SON.sortie();
   f.cases.forEach(([c,r])=>proprio[r][c]=-1);
   majBandeau();sauverPartie();
   if(!fl.some(g=>g.etat==='la'||g.etat==='bute'))setTimeout(()=>finir(true),700);
@@ -1531,8 +1585,8 @@ function finir(g){
   majChance();
   const v=document.getElementById('voile');
   v.classList.toggle('victoire',gagne);
-  if(gagne){feuxArtifice();setTimeout(()=>{if(fini&&gagne)v.hidden=false},1100)}
-  else v.hidden=false;
+  if(gagne){SON.victoire();feuxArtifice();setTimeout(()=>{if(fini&&gagne)v.hidden=false},1100)}
+  else{v.hidden=false;if(!reprisePerdue)SON.defaite()}
 }
 
 // ===== DEUXIÈME CHANCE =====
@@ -1544,7 +1598,7 @@ function majChance(){
 function donnerChances(n){chances+=n;ecrireM('fleches-chances',chances);majChance()}
 function deuxiemeChance(){
   if(chances<=0){donnerChances(10);return} // version web : offertes ; sur Android, ce sera l'achat à 0,99 €
-  chances--;ecrireM('fleches-chances',chances);majChance();
+  chances--;ecrireM('fleches-chances',chances);majChance();SON.chance();
   vies=3;fini=false;
   if(debut!==null&&finT!==null)debut+=performance.now()-finT; // le temps passé sur le message ne compte pas
   finT=null;
@@ -1574,7 +1628,7 @@ function animerFeux(t){
   const r=zone.getBoundingClientRect();
   fctx.clearRect(0,0,r.width,r.height);
   while(feuxSalves.length&&feuxSalves[0].t<=t){
-    const s=feuxSalves.shift(),n=70,v0=Math.min(r.width,r.height)*0.0062;
+    const s=feuxSalves.shift(),n=70,v0=Math.min(r.width,r.height)*0.0062;SON.petard();
     for(let i=0;i<n;i++){const a=Math.PI*2*i/n+Math.random()*0.1,v=v0*(0.55+Math.random()*0.5);
       etincelles.push({x:s.x,y:s.y,vx:Math.cos(a)*v,vy:Math.sin(a)*v,vie:1,c:s.c[i%2],t:1.4+Math.random()*0.6})}
   }
@@ -1598,6 +1652,7 @@ function majAccueil(){
   document.getElementById('continuerNiv').textContent='Niveau '+(maxNiv+1)+' · '+NIVEAUX[maxNiv].nom;
   for(const b of document.querySelectorAll('#choixTheme button'))b.setAttribute('aria-pressed',b.dataset.v===reglages.theme);
   for(const b of document.querySelectorAll('#choixVibre button'))b.setAttribute('aria-pressed',b.dataset.v===reglages.vibre);
+  for(const b of document.querySelectorAll('#choixSons button'))b.setAttribute('aria-pressed',b.dataset.v===reglages.sons);
   majChance();
   const tr=document.getElementById('tranches');tr.innerHTML='';
   const nbT=Math.ceil(NIVEAUX.length/50);
@@ -1696,6 +1751,9 @@ document.getElementById('continuer').addEventListener('click',()=>lancer(maxNiv)
 document.getElementById('obtenirChances').addEventListener('click',()=>donnerChances(10));
 for(const b of document.querySelectorAll('#choixTheme button'))b.addEventListener('click',()=>{reglages.theme=b.dataset.v;ecrireM('fleches-theme',b.dataset.v);appliquerTheme();majAccueil()});
 for(const b of document.querySelectorAll('#choixVibre button'))b.addEventListener('click',()=>{reglages.vibre=b.dataset.v;ecrireM('fleches-vibre',b.dataset.v);majAccueil();if(b.dataset.v==='oui'&&navigator.vibrate)try{navigator.vibrate(40)}catch(e){}});
+for(const b of document.querySelectorAll('#choixSons button'))b.addEventListener('click',()=>{reglages.sons=b.dataset.v;ecrireM('fleches-sons',b.dataset.v);majAccueil();ouvrirAudio();setTimeout(()=>SON.sortie(),30)});
+// petit son sur les boutons de l'interface (pas sur la toile du jeu)
+document.addEventListener('click',e=>{const b=e.target.closest('button');if(b&&b.id!=='msgChance'&&!b.closest('#choixSons'))SON.clic()});
 document.getElementById('raz').addEventListener('click',()=>document.getElementById('dlgRaz').showModal());
 document.getElementById('razNon').addEventListener('click',()=>document.getElementById('dlgRaz').close());
 document.getElementById('razOui').addEventListener('click',()=>{
