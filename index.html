@@ -151,6 +151,7 @@ dialog::backdrop{background:rgba(20,14,40,.45)}
     </div>
   </div>
   <footer>
+    <button class="discret" id="quitter" type="button">Accueil</button>
     <button class="discret" id="recentrer" type="button">Recentrer</button>
     <button class="discret" id="recommencer" type="button">Recommencer</button>
   </footer>
@@ -1747,6 +1748,7 @@ document.getElementById('msgBouton').addEventListener('click',()=>{if(gagne&&num
 document.getElementById('msgChance').addEventListener('click',deuxiemeChance);
 document.getElementById('msgAccueil').addEventListener('click',montrerAccueil);
 document.getElementById('versAccueil').addEventListener('click',montrerAccueil);
+document.getElementById('quitter').addEventListener('click',montrerAccueil);
 document.getElementById('continuer').addEventListener('click',()=>lancer(maxNiv));
 document.getElementById('obtenirChances').addEventListener('click',()=>donnerChances(10));
 for(const b of document.querySelectorAll('#choixTheme button'))b.addEventListener('click',()=>{reglages.theme=b.dataset.v;ecrireM('fleches-theme',b.dataset.v);appliquerTheme();majAccueil()});
