@@ -1,7 +1,7 @@
 // Fabriqué par outils/installable.js — ne pas modifier à la main.
 // La version change dès qu'un fichier du jeu change : l'iPad prend alors la nouvelle version
 // à la prochaine ouverture avec internet, et garde l'ancienne tant qu'il n'en a pas.
-const CACHE = 'fleches-77b527e5ad7f';
+const CACHE = 'fleches-f36f1294e16e';
 const FICHIERS = ["./","index.html","manifest.webmanifest","icone-180.png","icone-192.png","icone-512.png"];
 
 self.addEventListener('install', (e) => {
