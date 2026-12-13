@@ -76,6 +76,8 @@ dialog::backdrop{background:rgba(20,14,40,.45)}
 @keyframes rebond{from{transform:scale(.4) rotate(-6deg);opacity:0}to{transform:none;opacity:1}}
 #feux{position:absolute;inset:0;pointer-events:none}
 .maison{width:46px;height:46px;padding:0;background:var(--jaune);display:flex;align-items:center;justify-content:center;flex:none}
+.indice{display:flex;align-items:center;gap:4px;padding:8px 16px 8px 12px;background:var(--vert);color:#10301d}
+.indice svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2.3;stroke-linejoin:round;stroke-linecap:round}
 .maison svg{width:22px;height:22px;fill:none;stroke:#2b2240;stroke-width:2.6;stroke-linejoin:round;stroke-linecap:round}
 
 /* ===== Accueil : réglages d'un côté, puzzles de l'autre ===== */
@@ -141,6 +143,9 @@ dialog.reglages .ligne:first-child{margin-bottom:14px}
   .maison{width:40px;height:40px}
   footer{flex-wrap:nowrap;gap:8px}
   footer button{padding:8px 12px;font-size:.95rem;white-space:nowrap}
+  /* l’ampoule des indices flotte au-dessus des boutons, à droite, faute de place sur la ligne */
+  footer{position:relative}
+  footer .indice{position:absolute;right:0;bottom:calc(100% + 12px);padding:10px 16px 10px 12px;font-size:1.05rem}
   .accueil .tete{padding:0 58px}
   .logo{font-size:clamp(2rem,9vw,4.2rem);-webkit-text-stroke-width:2.5px}
   .roue{width:44px;height:44px}
@@ -200,20 +205,26 @@ dialog.reglages .ligne:first-child{margin-bottom:14px}
     <button class="discret" id="quitter" type="button">Accueil</button>
     <button class="discret" id="recentrer" type="button">Recentrer</button>
     <button class="discret" id="recommencer" type="button">Recommencer</button>
+    <button class="indice" id="indice" type="button" aria-label="Indice" title="Indice : montre une flèche qui peut sortir"><svg viewBox="0 0 24 24"><path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.6 10.8c.8.6 1.1 1.4 1.1 2.2h5c0-.8.3-1.6 1.1-2.2A6 6 0 0 0 12 3z"/></svg><span id="nbIndices">10</span></button>
   </footer>
+  <dialog id="dlgIndices" class="message">
+    <h2>Plus d’indices !</h2>
+    <p>Ta boîte à indices est toute vide. La boutique ouvrira avec la version Android : 10 indices pour 0,99 €. En attendant, ouvre grand les yeux !</p>
+    <button id="fermerIndices" type="button">D’accord !</button>
+  </dialog>
   <dialog id="dlgRaz" class="message">
-    <h2>Tout recommencer ?</h2>
-    <p>Ta progression sera effacée et tu repartiras du niveau 1. Tes deuxièmes chances sont gardées.</p>
+    <h2>On repart de zéro ?</h2>
+    <p>Pouf ! Ta progression s’envole et tu reviens au niveau 1. Tes deuxièmes chances et tes indices, eux, restent bien au chaud.</p>
     <div class="boutons">
-      <button id="razOui" class="danger discret" type="button">Effacer ma progression</button>
-      <button id="razNon" type="button">Annuler</button>
+      <button id="razOui" class="danger discret" type="button">Oui, tout effacer !</button>
+      <button id="razNon" type="button">Non, surtout pas !</button>
     </div>
   </dialog>
   <dialog id="dlgCredits" class="message">
-    <h2>D’où viennent les formes</h2>
+    <h2>Merci aux artistes !</h2>
     <p>Les niveaux 1 à 200 ont des formes dessinées pour ce jeu. Les formes des niveaux 201 à 1000 sont des silhouettes tirées de collections d’images libres :
     Twemoji (CC BY 4.0), Font Awesome Free (CC BY 4.0), Phosphor Icons (licence MIT) et Material Symbols (licence Apache 2.0). Les couleurs des formes emoji viennent de Twemoji. Police : Fredoka (SIL Open Font License). Air de victoire : petites musiques de Kenney (CC0).</p>
-    <button id="fermerCredits" type="button">Fermer</button>
+    <button id="fermerCredits" type="button">Compris !</button>
   </dialog>
 </div>
 
@@ -221,7 +232,7 @@ dialog.reglages .ligne:first-child{margin-bottom:14px}
   <button type="button" class="roue" id="ouvrirReglages" aria-label="Réglages" title="Réglages"><svg viewBox="0 0 24 24"><path d="M10.3 2h3.4l.5 2.6 1.8.8 2.2-1.5 2.4 2.4-1.5 2.2.8 1.8 2.6.5v3.4l-2.6.5-.8 1.8 1.5 2.2-2.4 2.4-2.2-1.5-1.8.8-.5 2.6h-3.4l-.5-2.6-1.8-.8-2.2 1.5-2.4-2.4 1.5-2.2-.8-1.8L2 13.7v-3.4l2.6-.5.8-1.8-1.5-2.2 2.4-2.4 2.2 1.5 1.8-.8z"/><circle cx="12" cy="12" r="3.2"/></svg></button>
   <div class="tete">
     <h1 class="logo" aria-label="Mille Formes"><span>M</span><span>i</span><span>l</span><span>l</span><span>e</span> <span>F</span><span>o</span><span>r</span><span>m</span><span>e</span><span>s</span></h1>
-    <p>Fais sortir les flèches, une à une, sans qu’elles se heurtent.</p>
+    <p>Libère les flèches une à une… sans carambolage !</p>
   </div>
   <div class="colonnes">
     <dialog class="panneau reglages" id="dlgReglages" aria-labelledby="titreReglages">
@@ -247,13 +258,16 @@ dialog.reglages .ligne:first-child{margin-bottom:14px}
           <button type="button" data-v="oui">Activées</button>
           <button type="button" data-v="non">Coupées</button>
         </div>
-        <p class="aide">Une petite secousse quand une flèche bute, sur les appareils qui savent vibrer.</p>
+        <p class="aide">Bzzz ! Une petite secousse quand une flèche se cogne, si ton appareil sait vibrer.</p>
       </div>
       <div class="reglage">
-        <div class="ligne"><div class="lib" style="margin:0">Deuxièmes chances : <span id="stockChances">10</span></div>
-          <button type="button" class="petit" id="obtenirChances">Obtenir 10</button></div>
-        <p class="aide">Quand tes trois cœurs sont perdus, une deuxième chance te les rend et tu continues là où tu en étais. Dans cette version, elles sont offertes.</p>
-        <p class="aide">Tu en gagnes une après 10 niveaux nouveaux gagnés d’affilée sans perdre de cœur (série en cours : <b id="serieAccueil">0</b>), et une à la fin de chaque centaine de niveaux : 100, 200, 300…</p>
+        <div class="lib">Deuxièmes chances : <span id="stockChances">10</span></div>
+        <p class="aide">Plus un seul cœur ? Hop ! Une deuxième chance te rend tes trois cœurs et la partie repart pile où tu en étais.</p>
+        <p class="aide">Tu en gagnes une après 10 nouveaux niveaux d’affilée sans perdre un seul cœur (série en cours : <b id="serieAccueil">0</b>), et une à chaque centaine franchie : 100, 200, 300… La boutique ouvrira avec la version Android.</p>
+      </div>
+      <div class="reglage">
+        <div class="lib">Indices : <span id="stockIndices">10</span></div>
+        <p class="aide">Coincé ? L’ampoule verte, sous le puzzle, allume en vert une flèche qui peut sortir. Bientôt dans la boutique Android : 10 indices pour 0,99 €.</p>
       </div>
       <div class="reglage">
         <div class="ligne">
@@ -1311,7 +1325,7 @@ function decoder(N){
 }
 function texteFin(N){
   const pl=N.genre.endsWith('p'),f=N.genre[0]==='f';
-  return N.nom+(pl?' sont':' est')+' dégagé'+(f?'e':'')+(pl?'s':'')+' !';
+  return 'Youpi ! '+N.nom+(pl?' sont':' est')+' libéré'+(f?'e':'')+(pl?'s':'')+' !';
 }
 
 // ===== JEU =====
@@ -1330,9 +1344,39 @@ let chances=parseInt(lireM('fleches-chances','10'));if(!(chances>=0))chances=10;
 //   série : victoires d'affilée sans perdre de cœur ; à 10, une deuxième chance offerte et la série repart à zéro.
 //   centaines : une deuxième chance offerte à la fin des niveaux 100, 200, 300…, une seule fois par centaine.
 const SERIE_BONUS=10;
+// indices : 10 au départ ; achat par 10 à 0,99 € prévu avec la version Android (pas encore branché)
+let indices=parseInt(lireM('fleches-indices','10'));if(!(indices>=0))indices=10;
+function majIndices(){
+  document.getElementById('nbIndices').textContent=indices;
+  document.getElementById('stockIndices').textContent=indices;
+}
+function voirFleche(f){
+  // la pointe de la flèche montrée est ramenée dans l'écran si elle en sort
+  const r=zone.getBoundingClientRect(),[c,l]=f.cases[f.cases.length-1];
+  const wx=ox+(c+0.5)*taille,wy=oy+(l+0.5)*taille,sx=wx*vue.z+vue.x,sy=wy*vue.z+vue.y,m=40;
+  if(sx<m||sy<m||sx>r.width-m||sy>r.height-m){vue.x=r.width/2-wx*vue.z;vue.y=r.height/2-wy*vue.z;borner()}
+}
+function donnerIndice(){
+  if(!fl||fini||vies<=0||fl.some(g=>g.etat==='bute'))return;
+  // un indice déjà montré et pas encore joué : on le remontre, sans en dépenser un autre
+  const deja=fl.find(f=>f.indice&&f.etat==='la');
+  if(deja){voirFleche(deja);return}
+  if(indices<=0){document.getElementById('dlgIndices').showModal();return}
+  const libres=fl.filter(f=>f.etat==='la'&&!f.fautive&&trajet(f,proprio,niv.W,niv.H).libre);
+  if(!libres.length)return;
+  const f=libres[Math.floor(Math.random()*libres.length)];
+  f.indice=true;indices--;ecrireM('fleches-indices',indices);majIndices();
+  if(debut===null)debut=performance.now();
+  voirFleche(f);sauverPartie();
+}
 let serie=parseInt(lireM('fleches-serie','0'));if(!(serie>=0))serie=0;
 let centaineOfferte=parseInt(lireM('fleches-centaine','0'));if(!(centaineOfferte>=0))centaineOfferte=0;
-function casserSerie(){if(numNiveau>=maxNiv&&serie){serie=0;ecrireM('fleches-serie',0)}}
+// record : plus loin niveau atteint depuis le début du jeu ; seuls les niveaux au-delà comptent pour les bonus
+// (rejouer un niveau déjà gagné ne rapporte rien). « Tout recommencer » = nouveau départ : record et centaines
+// repartent de zéro et les bonus redeviennent gagnables (choix d'Olivier, 13 décembre 2026).
+let record=Math.max(parseInt(lireM('fleches-record','0'))||0,maxNiv);ecrireM('fleches-record',record);
+function niveauNeuf(){return numNiveau>=record}
+function casserSerie(){if(niveauNeuf()&&serie){serie=0;ecrireM('fleches-serie',0)}}
 let reglages={theme:lireM('fleches-theme','auto'),vibre:lireM('fleches-vibre','oui'),sons:lireM('fleches-sons','oui')};
 
 // ===== BRUITAGES : fabriqués par le synthétiseur du navigateur (aucun fichier, marche sans internet) =====
@@ -1420,7 +1464,7 @@ function sauverPartie(){
     const sorties=[],fautives=[];
     fl.forEach((f,i)=>{if(f.etat==='sort'||f.etat==='parti')sorties.push(i);else if(f.fautive)fautives.push(i)});
     localStorage.setItem('fleches-partie',JSON.stringify({n:numNiveau,nom:NIVEAUX[numNiveau].nom,nb:fl.length,
-      sorties,fautives,vies,ch:chanceUtilisee,temps:debut===null?null:performance.now()-debut}));
+      sorties,fautives,vies,ch:chanceUtilisee,ind:fl.findIndex(f=>f.indice&&f.etat==='la'),temps:debut===null?null:performance.now()-debut}));
   }catch(e){}
 }
 function reprendrePartie(){
@@ -1429,6 +1473,7 @@ function reprendrePartie(){
   for(const i of p.sorties){const f=fl[i];if(!f)continue;f.etat='parti';f.cases.forEach(([c,r])=>proprio[r][c]=-1)}
   for(const i of p.fautives){if(fl[i])fl[i].fautive=true}
   vies=p.vies;chanceUtilisee=!!p.ch;
+  if(p.ind>=0&&fl[p.ind]&&fl[p.ind].etat==='la')fl[p.ind].indice=true;
   if(p.temps!==null){debut=performance.now()-p.temps;document.getElementById('chrono').textContent=fmt(p.temps)}
   majBandeau();
   // partie laissée sur « Plus de vies » : on retrouve le même écran, avec la deuxième chance
@@ -1457,7 +1502,7 @@ function nouvellePartie(reprise){
   vies=3;fini=false;debut=null;finT=null;chanceUtilisee=false;
   document.getElementById('chrono').textContent='0:00';
   document.getElementById('voile').hidden=true;
-  majBandeau();
+  majBandeau();majIndices();
   if(reprise)reprendrePartie();else sauverPartie();
 }
 
@@ -1532,14 +1577,14 @@ function dessiner(){
   for(let y=0;y<niv.H;y++)for(let x=0;x<niv.W;x++)if(masque[y][x]){
     ctx.beginPath();ctx.arc(ox+(x+0.5)*taille,oy+(y+0.5)*taille,rad,0,Math.PI*2);ctx.fill();
   }
-  const rouge=couleur('--rouge'),trait=couleur('--trait'),teintes=couleursNiveau();
+  const rouge=couleur('--rouge'),vert=couleur('--vert'),trait=couleur('--trait'),teintes=couleursNiveau();
   for(let k=0;k<fl.length;k++){
     const f=fl[k];
     if(f.etat==='parti')continue;
     const p=piste(f),L=f.cases.length;
     const s0=f.dec,s1=f.dec+L-1;
-    const enRouge=f.rouge>0||f.fautive;
-    const col=enRouge?rouge:teintes[k];
+    const enRouge=f.rouge>0||f.fautive,enVert=f.indice&&!enRouge;
+    const col=enRouge?rouge:enVert?vert:teintes[k];
     ctx.lineCap='round';ctx.lineJoin='round';
     // corps
     const pts=[pointA(p,s0)];
@@ -1570,7 +1615,13 @@ function dessiner(){
     ctx.lineWidth=taille*0.2;ctx.stroke(corps);
     ctx.fill(pointe);
     // flèche fautive : un trait blanc au milieu la distingue des flèches rouges de la forme
-    if(enRouge){ctx.save();ctx.strokeStyle='#ffffff';ctx.lineWidth=taille*0.06;ctx.stroke(corps);ctx.restore()}
+    if(enRouge||enVert){ctx.save();ctx.strokeStyle='#ffffff';ctx.lineWidth=taille*0.06;ctx.stroke(corps);ctx.restore()}
+    if(enVert){
+      const pouls=0.5+0.5*Math.sin(performance.now()/180);
+      ctx.save();ctx.globalAlpha=0.25+0.35*pouls;ctx.strokeStyle=vert;
+      ctx.lineWidth=Math.max(taille*0.12,3/vue.z);
+      ctx.beginPath();ctx.arc(tete[0],tete[1],Math.max(taille*1.2,(16+10*pouls)/vue.z),0,Math.PI*2);ctx.stroke();ctx.restore();
+    }
   }
   ctx.restore();
 }
@@ -1584,11 +1635,11 @@ function boucle(t){
       f.dec+=dt*(19+f.dec*2.7);actif=true;
       if(f.dec>piste(f).length-f.cases.length-1){f.etat='parti'}
     }else if(f.etat==='bute'){
-      const a=f.anim;a.t+=dt;actif=true;
-      const aller=Math.max(0.09,a.cible/19);
-      if(a.t<aller)f.dec=a.cible*(a.t/aller);
-      else if(a.t<aller+0.19)f.dec=a.cible*(1-(a.t-aller)/0.19);
-      else{f.dec=0;f.etat='la';f.anim=null}
+      // deux fois la vitesse d'une flèche qui sort ; plancher de 0,05 s pour qu'un choc tout proche reste visible
+      const a=f.anim;actif=true;
+      const v=Math.min(2*(19+f.dec*2.7),Math.max(a.cible,0.3)/0.05);
+      if(!a.retour){f.dec=Math.min(a.cible,f.dec+dt*v);if(f.dec>=a.cible)a.retour=true}
+      else{f.dec=Math.max(0,f.dec-dt*v);if(f.dec<=0){f.dec=0;f.etat='la';f.anim=null}}
     }
   }
   // une flèche rouge (bougée par erreur) sort d'elle-même dès que sa voie est libre
@@ -1602,6 +1653,7 @@ function boucle(t){
 
 function toucher(sx,sy){
   if(fini||vies<=0)return; // troisième cœur perdu : plus rien ne bouge, même avant le message
+  if(fl.some(g=>g.etat==='bute'))return; // une flèche est en train de buter : on attend son retour
   const x=((sx-vue.x)/vue.z-ox)/taille,y=((sy-vue.y)/vue.z-oy)/taille;
   let c=Math.floor(x),l=Math.floor(y);
   let id=(c>=0&&l>=0&&c<niv.W&&l<niv.H)?proprio[l][c]:-1;
@@ -1646,25 +1698,27 @@ function finir(g){
   sauverPartie();
   // bonus, seulement pour un niveau gagné pour la première fois (pas au retour sur une partie perdue)
   const bonus=[];
-  if(g&&numNiveau>=maxNiv){
+  if(g&&niveauNeuf()){
     if(vies===3&&!chanceUtilisee){
       serie++;
-      if(serie>=SERIE_BONUS){serie=0;donnerChances(1);bonus.push('Bonus : une deuxième chance offerte pour '+SERIE_BONUS+' victoires d’affilée sans perdre de cœur.')}
-      else bonus.push('Série sans perdre de cœur : '+serie+' sur '+SERIE_BONUS+'.');
+      if(serie>=SERIE_BONUS){serie=0;donnerChances(1);bonus.push('Cadeau ! Une deuxième chance pour '+SERIE_BONUS+' victoires d’affilée sans perdre un cœur !')}
+      else bonus.push('Série sans bobo : '+serie+' sur '+SERIE_BONUS+' !');
     }else serie=0;
     ecrireM('fleches-serie',serie);
     const n=numNiveau+1;
-    if(n%100===0&&n>centaineOfferte){centaineOfferte=n;ecrireM('fleches-centaine',n);donnerChances(1);bonus.push('Bonus : une deuxième chance offerte pour avoir terminé le niveau '+n+'.')}
+    if(n%100===0&&n>centaineOfferte){centaineOfferte=n;ecrireM('fleches-centaine',n);donnerChances(1);bonus.push('Cadeau ! Une deuxième chance pour avoir franchi le niveau '+n+' !')}
   }
   // niveau gagné : l'appareil retient déjà le suivant, même si l'appli est fermée avant d'appuyer
   if(g&&numNiveau+1>maxNiv&&numNiveau<NIVEAUX.length-1){maxNiv=numNiveau+1;ecrireM('fleches-max',maxNiv)}
-  const temps=debut!==null?' Temps : '+fmt(finT-debut)+'.':'';
-  document.getElementById('msgTitre').textContent=gagne?texteFin(NIVEAUX[numNiveau]):'Plus de vies';
+  if(g&&numNiveau+1>record){record=numNiveau+1;ecrireM('fleches-record',record)}
+  const temps=debut!==null?' Chrono : '+fmt(finT-debut)+'.':'';
+  document.getElementById('msgTitre').textContent=gagne?texteFin(NIVEAUX[numNiveau]):'Aïe aïe aïe !';
   document.getElementById('msgTexte').textContent=gagne
-    ?(chanceUtilisee?'Tu as fini grâce à une deuxième chance.':vies===3?'Sans une seule erreur. Bravo.':'Tu as fini avec '+vies+(vies>1?' vies':' vie')+' sur 3.')+temps+(bonus.length?' '+bonus.join(' '):'')
-    :'Trois flèches ont buté. Une deuxième chance te rend tes trois cœurs et tu continues là où tu en es. Sinon, tu peux rejouer le niveau depuis le début.';
-  document.getElementById('msgBouton').textContent=(gagne&&numNiveau<NIVEAUX.length-1)?'Niveau suivant':'Rejouer le niveau';
-  document.getElementById('msgChance').hidden=gagne;
+    ?(chanceUtilisee?'Ouf ! Sauvé de justesse grâce à une deuxième chance.':vies===3?'Pas une seule bosse : un sans-faute, chapeau !':'Encore '+vies+(vies>1?' cœurs':' cœur')+' sur 3 : bien joué !')+temps+(bonus.length?' '+bonus.join(' '):'')
+    :chances>0?'Bing, bang, boum ! Trois flèches se sont cognées et tes cœurs sont tout cabossés. Une deuxième chance te rend tes trois cœurs et tu repars pile d’ici. Sinon, on reprend le niveau depuis le début !'
+    :'Bing, bang, boum ! Trois flèches se sont cognées et tes cœurs sont tout cabossés. Plus de deuxième chance en réserve : on reprend le niveau depuis le début !';
+  document.getElementById('msgBouton').textContent=(gagne&&numNiveau<NIVEAUX.length-1)?'Niveau suivant !':'On recommence !';
+  document.getElementById('msgChance').hidden=gagne||chances<=0;
   document.getElementById("msgBouton").className=gagne?"vert":"discret";
   majChance();
   const v=document.getElementById('voile');
@@ -1676,13 +1730,13 @@ function finir(g){
 // ===== DEUXIÈME CHANCE =====
 function majChance(){
   const b=document.getElementById('msgChance');
-  b.textContent=chances>0?'Deuxième chance (il t’en reste '+chances+')':'Obtenir 10 deuxièmes chances';
+  b.textContent='Deuxième chance ('+chances+') !';
   document.getElementById('stockChances').textContent=chances;
   document.getElementById('serieAccueil').textContent=serie;
 }
 function donnerChances(n){chances+=n;ecrireM('fleches-chances',chances);majChance()}
 function deuxiemeChance(){
-  if(chances<=0){donnerChances(10);return} // version web : offertes ; sur Android, ce sera l'achat à 0,99 €
+  if(chances<=0)return; // l'achat (10 pour 0,99 €) viendra avec la version Android
   chances--;ecrireM('fleches-chances',chances);majChance();SON.chance();
   vies=3;fini=false;chanceUtilisee=true;
   if(debut!==null&&finT!==null)debut+=performance.now()-finT; // le temps passé sur le message ne compte pas
@@ -1738,7 +1792,7 @@ function majAccueil(){
   for(const b of document.querySelectorAll('#choixTheme button'))b.setAttribute('aria-pressed',b.dataset.v===reglages.theme);
   for(const b of document.querySelectorAll('#choixVibre button'))b.setAttribute('aria-pressed',b.dataset.v===reglages.vibre);
   for(const b of document.querySelectorAll('#choixSons button'))b.setAttribute('aria-pressed',b.dataset.v===reglages.sons);
-  majChance();
+  majChance();majIndices();
   const tr=document.getElementById('tranches');tr.innerHTML='';
   const nbT=Math.ceil(NIVEAUX.length/50);
   for(let t=0;t<nbT;t++){
@@ -1827,6 +1881,8 @@ toile.addEventListener('wheel',ev=>{
 },{passive:false});
 document.addEventListener('gesturestart',e=>e.preventDefault());
 document.getElementById('recentrer').addEventListener('click',vueDepart);
+document.getElementById('indice').addEventListener('click',donnerIndice);
+document.getElementById('fermerIndices').addEventListener('click',()=>document.getElementById('dlgIndices').close());
 document.getElementById('recommencer').addEventListener('click',()=>{nouvellePartie();dimension()});
 document.getElementById('msgBouton').addEventListener('click',()=>{if(gagne&&numNiveau<NIVEAUX.length-1)lancer(numNiveau+1);else{nouvellePartie();dimension()}});
 document.getElementById('msgChance').addEventListener('click',deuxiemeChance);
@@ -1834,7 +1890,7 @@ document.getElementById('msgAccueil').addEventListener('click',montrerAccueil);
 document.getElementById('versAccueil').addEventListener('click',montrerAccueil);
 document.getElementById('quitter').addEventListener('click',montrerAccueil);
 document.getElementById('continuer').addEventListener('click',()=>lancer(maxNiv));
-document.getElementById('obtenirChances').addEventListener('click',()=>donnerChances(10));
+
 for(const b of document.querySelectorAll('#choixTheme button'))b.addEventListener('click',()=>{reglages.theme=b.dataset.v;ecrireM('fleches-theme',b.dataset.v);appliquerTheme();majAccueil()});
 for(const b of document.querySelectorAll('#choixVibre button'))b.addEventListener('click',()=>{reglages.vibre=b.dataset.v;ecrireM('fleches-vibre',b.dataset.v);majAccueil();if(b.dataset.v==='oui'&&navigator.vibrate)try{navigator.vibrate(40)}catch(e){}});
 for(const b of document.querySelectorAll('#choixSons button'))b.addEventListener('click',()=>{reglages.sons=b.dataset.v;ecrireM('fleches-sons',b.dataset.v);majAccueil();ouvrirAudio();setTimeout(()=>SON.sortie(),30)});
@@ -1844,7 +1900,7 @@ document.getElementById('raz').addEventListener('click',()=>document.getElementB
 document.getElementById('razNon').addEventListener('click',()=>document.getElementById('dlgRaz').close());
 document.getElementById('razOui').addEventListener('click',()=>{
   try{localStorage.removeItem('fleches-partie');localStorage.removeItem('fleches-max');localStorage.removeItem('fleches-niveau');localStorage.removeItem('fleches-serie')}catch(e){}
-  serie=0;
+  serie=0;record=0;ecrireM('fleches-record',0);centaineOfferte=0;ecrireM('fleches-centaine',0);
   maxNiv=0;numNiveau=0;nouvellePartie();dimension();
   document.getElementById('dlgRaz').close();trancheVue=0;majAccueil();
 });
