@@ -1335,7 +1335,7 @@ function texteFin(N){
 
 // ===== JEU =====
 // niveaux jouables : tous dans la version complète ; outils/gratuit.js remplace la valeur par 500 (ligne à garder telle quelle)
-const NIV_OUVERTS_VOULUS=0; // 0 = tous
+const NIV_OUVERTS_VOULUS=500; // 0 = tous
 const NIVEAUX=DONNEES.map(d=>({nom:d.n,genre:d.g,W:d.W,H:d.H,code:d.f,pal:d.p||null,col:d.c||null}));
 const NIV_OUVERTS=NIV_OUVERTS_VOULUS>0?Math.min(NIV_OUVERTS_VOULUS,NIVEAUX.length):NIVEAUX.length;
 let numNiveau=0,masque,gagne=false;
