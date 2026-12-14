@@ -209,8 +209,13 @@ dialog.reglages .ligne:first-child{margin-bottom:14px}
   </footer>
   <dialog id="dlgIndices" class="message">
     <h2>Plus d’indices !</h2>
-    <p>Ta boîte à indices est toute vide. La boutique ouvrira avec la version Android : 10 indices pour 0,99 €. En attendant, ouvre grand les yeux !</p>
+    <p>Ta boîte à indices est toute vide. Lundi, elle se remplit à nouveau : 10 indices tout neufs t’attendent. En attendant, ouvre grand les yeux !</p>
     <button id="fermerIndices" type="button">D’accord !</button>
+  </dialog>
+  <dialog id="dlgLundi" class="message">
+    <h2>C’est la livraison du lundi !</h2>
+    <p id="texteLundi"></p>
+    <button id="fermerLundi" type="button">Super !</button>
   </dialog>
   <dialog id="dlgRaz" class="message">
     <h2>On repart de zéro ?</h2>
@@ -222,7 +227,7 @@ dialog.reglages .ligne:first-child{margin-bottom:14px}
   </dialog>
   <dialog id="dlgCredits" class="message">
     <h2>Merci aux artistes !</h2>
-    <p>Les niveaux 1 à 200 ont des formes dessinées pour ce jeu. Les formes des niveaux 201 à 1000 sont des silhouettes tirées de collections d’images libres :
+    <p>Les niveaux 1 à 200 ont des formes dessinées pour ce jeu. Les formes des niveaux 201 à <span id="dernierNiv">1000</span> sont des silhouettes tirées de collections d’images libres :
     Twemoji (CC BY 4.0), Font Awesome Free (CC BY 4.0), Phosphor Icons (licence MIT) et Material Symbols (licence Apache 2.0). Les couleurs des formes emoji viennent de Twemoji. Police : Fredoka (SIL Open Font License). Air de victoire : petites musiques de Kenney (CC0).</p>
     <button id="fermerCredits" type="button">Compris !</button>
   </dialog>
@@ -263,11 +268,11 @@ dialog.reglages .ligne:first-child{margin-bottom:14px}
       <div class="reglage">
         <div class="lib">Deuxièmes chances : <span id="stockChances">10</span></div>
         <p class="aide">Plus un seul cœur ? Hop ! Une deuxième chance te rend tes trois cœurs et la partie repart pile où tu en étais.</p>
-        <p class="aide">Tu en gagnes une après 10 nouveaux niveaux d’affilée sans perdre un seul cœur (série en cours : <b id="serieAccueil">0</b>), et une à chaque centaine franchie : 100, 200, 300… La boutique ouvrira avec la version Android.</p>
+        <p class="aide">Tu en gagnes une après 10 nouveaux niveaux d’affilée sans perdre un seul cœur (série en cours : <b id="serieAccueil">0</b>), et une à chaque centaine franchie : 100, 200, 300… Et chaque lundi, ta réserve remonte à 10.</p>
       </div>
       <div class="reglage">
         <div class="lib">Indices : <span id="stockIndices">10</span></div>
-        <p class="aide">Coincé ? L’ampoule verte, sous le puzzle, allume en vert une flèche qui peut sortir. Bientôt dans la boutique Android : 10 indices pour 0,99 €.</p>
+        <p class="aide">Coincé ? L’ampoule verte, sous le puzzle, allume en vert une flèche qui peut sortir. Chaque lundi, ta réserve remonte à 10.</p>
       </div>
       <div class="reglage">
         <div class="ligne">
@@ -1344,7 +1349,7 @@ let chances=parseInt(lireM('fleches-chances','10'));if(!(chances>=0))chances=10;
 //   série : victoires d'affilée sans perdre de cœur ; à 10, une deuxième chance offerte et la série repart à zéro.
 //   centaines : une deuxième chance offerte à la fin des niveaux 100, 200, 300…, une seule fois par centaine.
 const SERIE_BONUS=10;
-// indices : 10 au départ ; achat par 10 à 0,99 € prévu avec la version Android (pas encore branché)
+// indices : 10 au départ, réserve remontée à 10 chaque lundi (voir rechargeLundi)
 let indices=parseInt(lireM('fleches-indices','10'));if(!(indices>=0))indices=10;
 function majIndices(){
   document.getElementById('nbIndices').textContent=indices;
@@ -1375,6 +1380,29 @@ let centaineOfferte=parseInt(lireM('fleches-centaine','0'));if(!(centaineOfferte
 // (rejouer un niveau déjà gagné ne rapporte rien). « Tout recommencer » = nouveau départ : record et centaines
 // repartent de zéro et les bonus redeviennent gagnables (choix d'Olivier, 13 décembre 2026).
 let record=Math.max(parseInt(lireM('fleches-record','0'))||0,maxNiv);ecrireM('fleches-record',record);
+// Recharge du lundi (demande d'Olivier, 14 décembre 2026) : chaque semaine, à partir du lundi (heure de l'appareil),
+//   les deuxièmes chances et les indices remontent à RESERVE_LUNDI s'il en reste moins ; une réserve plus grande
+//   (bonus) est gardée telle quelle. fleches-lundi retient le dernier lundi servi (AAAA-MM-JJ).
+const RESERVE_LUNDI=10;
+function lundiCourant(){
+  const d=new Date();d.setHours(12,0,0,0);d.setDate(d.getDate()-(d.getDay()+6)%7);
+  return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+}
+function rechargeLundi(){
+  const l=lundiCourant(),deja=lireM('fleches-lundi','');
+  if(deja>=l)return;
+  ecrireM('fleches-lundi',l);
+  const ch=Math.max(0,RESERVE_LUNDI-chances),ind=Math.max(0,RESERVE_LUNDI-indices);
+  if(!ch&&!ind)return;
+  chances+=ch;indices+=ind;ecrireM('fleches-chances',chances);ecrireM('fleches-indices',indices);
+  majChance();majIndices();
+  const morceaux=[];
+  if(ch)morceaux.push(ch+(ch>1?' deuxièmes chances':' deuxième chance'));
+  if(ind)morceaux.push(ind+(ind>1?' indices':' indice'));
+  document.getElementById('texteLundi').textContent='Ding dong ! Voici ta livraison : '+morceaux.join(' et ')+'. Te voilà avec '
+    +chances+(chances>1?' deuxièmes chances':' deuxième chance')+' et '+indices+(indices>1?' indices':' indice')+' pour la semaine.';
+  if(deja)document.getElementById('dlgLundi').showModal(); // pas de fenêtre à la toute première ouverture
+}
 function niveauNeuf(){return numNiveau>=record}
 function casserSerie(){if(niveauNeuf()&&serie){serie=0;ecrireM('fleches-serie',0)}}
 let reglages={theme:lireM('fleches-theme','auto'),vibre:lireM('fleches-vibre','oui'),sons:lireM('fleches-sons','oui')};
@@ -1481,7 +1509,7 @@ function reprendrePartie(){
 }
 let reprisePerdue=false; // retour sur « Plus de vies » à la réouverture : pas de « wah wah »
 addEventListener('pagehide',sauverPartie);
-document.addEventListener('visibilitychange',()=>{if(document.hidden)sauverPartie()});
+document.addEventListener('visibilitychange',()=>{if(document.hidden)sauverPartie();else rechargeLundi()});
 try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(e){}
 
 function nouvellePartie(reprise){
@@ -1716,8 +1744,9 @@ function finir(g){
   document.getElementById('msgTexte').textContent=gagne
     ?(chanceUtilisee?'Ouf ! Sauvé de justesse grâce à une deuxième chance.':vies===3?'Pas une seule bosse : un sans-faute, chapeau !':'Encore '+vies+(vies>1?' cœurs':' cœur')+' sur 3 : bien joué !')+temps+(bonus.length?' '+bonus.join(' '):'')
     :chances>0?'Bing, bang, boum ! Trois flèches se sont cognées et tes cœurs sont tout cabossés. Une deuxième chance te rend tes trois cœurs et tu repars pile d’ici. Sinon, on reprend le niveau depuis le début !'
-    :'Bing, bang, boum ! Trois flèches se sont cognées et tes cœurs sont tout cabossés. Plus de deuxième chance en réserve : on reprend le niveau depuis le début !';
-  document.getElementById('msgBouton').textContent=(gagne&&numNiveau<NIVEAUX.length-1)?'Niveau suivant !':'On recommence !';
+    :'Bing, bang, boum ! Trois flèches se sont cognées et tes cœurs sont tout cabossés. Plus de deuxième chance en réserve jusqu’à lundi : on reprend le niveau depuis le début !';
+  document.getElementById('msgBouton').textContent=(gagne&&numNiveau<NIVEAUX.length-1)?'Niveau suivant !':gagne?'Rejouer ce niveau':'On recommence !';
+  if(gagne&&numNiveau===NIVEAUX.length-1)document.getElementById('msgTexte').textContent+=' Et c’était le tout dernier niveau : tu as libéré les flèches des '+NIVEAUX.length+' formes. Bravo, champion !';
   document.getElementById('msgChance').hidden=gagne||chances<=0;
   document.getElementById("msgBouton").className=gagne?"vert":"discret";
   majChance();
@@ -1736,7 +1765,7 @@ function majChance(){
 }
 function donnerChances(n){chances+=n;ecrireM('fleches-chances',chances);majChance()}
 function deuxiemeChance(){
-  if(chances<=0)return; // l'achat (10 pour 0,99 €) viendra avec la version Android
+  if(chances<=0)return;
   chances--;ecrireM('fleches-chances',chances);majChance();SON.chance();
   vies=3;fini=false;chanceUtilisee=true;
   if(debut!==null&&finT!==null)debut+=performance.now()-finT; // le temps passé sur le message ne compte pas
@@ -1883,6 +1912,7 @@ document.addEventListener('gesturestart',e=>e.preventDefault());
 document.getElementById('recentrer').addEventListener('click',vueDepart);
 document.getElementById('indice').addEventListener('click',donnerIndice);
 document.getElementById('fermerIndices').addEventListener('click',()=>document.getElementById('dlgIndices').close());
+document.getElementById('fermerLundi').addEventListener('click',()=>document.getElementById('dlgLundi').close());
 document.getElementById('recommencer').addEventListener('click',()=>{nouvellePartie();dimension()});
 document.getElementById('msgBouton').addEventListener('click',()=>{if(gagne&&numNiveau<NIVEAUX.length-1)lancer(numNiveau+1);else{nouvellePartie();dimension()}});
 document.getElementById('msgChance').addEventListener('click',deuxiemeChance);
@@ -1914,7 +1944,9 @@ document.getElementById('fermerCredits').addEventListener('click',()=>document.g
 document.getElementById('dlgCredits').addEventListener('click',e=>{const r=e.currentTarget.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)e.currentTarget.close();});
 appliquerTheme();
 nouvellePartie(true);dimension();requestAnimationFrame(boucle);
+document.getElementById('dernierNiv').textContent=NIVEAUX.length;
 montrerAccueil();
+rechargeLundi();
 </script>
 
 <script>
