@@ -1368,7 +1368,8 @@ try{const n=parseInt(lireM('fleches-niveau',''));if(n>=0&&n<NIV_OUVERTS)numNivea
 // niveau le plus loin atteint : tous ceux d'avant sont gagnés et se rejouent
 let maxNiv=parseInt(lireM('fleches-max',''));
 if(!(maxNiv>=0))maxNiv=numNiveau;
-maxNiv=Math.min(maxNiv,NIV_OUVERTS-1);
+// le record compte aussi : un niveau 500 gagné pendant la limite ouvre le 501 dès que la limite est levée
+maxNiv=Math.min(Math.max(maxNiv,parseInt(lireM('fleches-record','0'))||0),NIV_OUVERTS-1);
 let chances=parseInt(lireM('fleches-chances','10'));if(!(chances>=0))chances=10;
 // Bonus (demande d'Olivier, 12 décembre 2026) : seuls comptent les niveaux gagnés pour la première fois.
 //   série : victoires d'affilée sans perdre de cœur ; à 10, une deuxième chance offerte et la série repart à zéro.
